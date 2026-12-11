@@ -35,10 +35,14 @@ private val LIST_PANE_WIDTH = 360.dp
 /** On narrow tablets the list takes at most this share, so the lecture keeps a phone's width (P-076). */
 private const val LIST_PANE_MAX_SHARE = 0.4f
 
+/** Screens shown in place of the lectures. */
+private enum class Page { LECTURES, SETTINGS, HELP }
+
 /**
  * Lectures and the open lecture: side by side on wide screens, one at a time
  * on phones. On a phone, the back gesture slides the lecture away as the
- * finger moves (predictive back) and returns to the list.
+ * finger moves (predictive back) and returns to the list. The welcome tour
+ * comes first on the first launch; Settings and Help open from the list.
  */
 @Composable
 fun LectioRoot(graph: AppGraph) {
@@ -46,13 +50,49 @@ fun LectioRoot(graph: AppGraph) {
     val revision by graph.revision.collectAsStateWithLifecycle()
     LaunchedEffect(revision) { home.reload() }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var touring by rememberSaveable { mutableStateOf(!graph.preferences.hasSeenWelcome) }
+    var page by rememberSaveable { mutableStateOf(Page.LECTURES) }
+    var askBeforeClosing by remember { mutableStateOf(graph.preferences.askBeforeClosing) }
+
+    if (touring) {
+        WelcomeTour(onDone = {
+            graph.preferences.hasSeenWelcome = true
+            touring = false
+        })
+        return
+    }
+    when (page) {
+        Page.SETTINGS -> {
+            SettingsScreen(
+                askBeforeClosing = askBeforeClosing,
+                onAskBeforeClosingChange = {
+                    graph.preferences.askBeforeClosing = it
+                    askBeforeClosing = it
+                },
+                onShowTour = {
+                    page = Page.LECTURES
+                    touring = true
+                },
+                onOpenHelp = { page = Page.HELP },
+                onBack = { page = Page.LECTURES },
+            )
+            return
+        }
+        Page.HELP -> {
+            HelpScreen(onBack = { page = Page.SETTINGS })
+            return
+        }
+        Page.LECTURES -> Unit
+    }
+    val openSettings = { page = Page.SETTINGS }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth >= TWO_PANE_MIN_WIDTH) {
+        val wide = maxWidth >= TWO_PANE_MIN_WIDTH
+        if (wide) {
             val listWidth = min(LIST_PANE_WIDTH, maxWidth * LIST_PANE_MAX_SHARE)
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.width(listWidth).fillMaxHeight()) {
-                    HomeScreen(home, selected) { selected = it }
+                    HomeScreen(home, selected, onOpenSettings = openSettings) { selected = it }
                 }
                 VerticalDivider()
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -83,7 +123,7 @@ fun LectioRoot(graph: AppGraph) {
             }
             val open = selected
             if (open == null) {
-                HomeScreen(home, null) { selected = it }
+                HomeScreen(home, null, onOpenSettings = openSettings) { selected = it }
             } else {
                 SessionScreen(
                     graph,
@@ -96,6 +136,8 @@ fun LectioRoot(graph: AppGraph) {
                 )
             }
         }
+        // Registered last, so it comes before the handlers above when both are on.
+        ExitGuard(graph, enabled = wide || selected == null, askBeforeClosing = askBeforeClosing)
     }
 }
 

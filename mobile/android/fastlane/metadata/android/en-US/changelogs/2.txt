@@ -1,0 +1,2 @@
+A welcome tour for new users, and a new Settings screen: share Lectio, rate it, read help and send feedback.
+The Back button now asks before closing Lectio, and warns you when a lecture is still recording or a note has not been added.

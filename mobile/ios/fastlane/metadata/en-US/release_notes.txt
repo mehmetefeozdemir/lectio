@@ -1,1 +1,4 @@
-First release of Lectio for iPhone and iPad.
+• A short welcome tour the first time you open Lectio.
+• New Settings: share Lectio, rate it, read help, send feedback or see the tour again.
+• A note you typed but didn't add is kept when you leave the lecture, and Home marks that lecture.
+• Home shows which lecture is recording.

@@ -1,1 +1,1 @@
-lecture,class,notes,record,audio,transcribe,transcript,study,quiz,flashcards,slides,pdf,student
+lecture,recorder,class,notes,audio,transcribe,study,quiz,flashcards,slides,pdf,student,college,exam

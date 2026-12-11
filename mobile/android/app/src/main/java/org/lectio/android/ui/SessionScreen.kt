@@ -105,6 +105,9 @@ fun SessionScreen(graph: AppGraph, sessionId: String, onBack: (() -> Unit)?, mod
     val revision by graph.revision.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.NOTES) }
 
+    // A note being written would be lost if Lectio closed (ExitGuard asks first).
+    LaunchedEffect(state.draft) { graph.drafts.mark(sessionId, state.draft.isNotBlank()) }
+
     LaunchedEffect(revision) {
         session.reload()
         session.state.value.recordingPath?.let { graph.player.prepare(sessionId, it) }

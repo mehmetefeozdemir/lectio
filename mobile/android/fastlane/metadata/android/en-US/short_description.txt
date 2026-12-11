@@ -1,1 +1,1 @@
-Record lectures and take notes that jump back to the moment they were written.
+Lecture recorder and class notes: tap any note to hear that moment again.

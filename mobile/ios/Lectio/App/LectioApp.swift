@@ -8,11 +8,13 @@ import SwiftUI
 /// empty library in a temporary folder), `-LectioTestAudio YES` (a test tone
 /// instead of the microphone and a silent clock instead of the speaker,
 /// because CI Simulators have no audio hardware) and, for the store
-/// screenshots, `-LectioSampleLibrary YES` (the sample lecture).
+/// screenshots, `-LectioSampleLibrary YES` (the sample lecture). A fresh
+/// start skips the welcome tour unless `-LectioShowWelcome YES` asks for it.
 struct LaunchOptions {
     let dataDirectory: URL
     let usesTestAudio: Bool
     let addsSampleLibrary: Bool
+    let showsWelcome: Bool
 
     static func current() -> LaunchOptions {
         #if DEBUG
@@ -21,10 +23,16 @@ struct LaunchOptions {
         return LaunchOptions(
             dataDirectory: fresh ? testDirectory() : libraryDirectory(),
             usesTestAudio: defaults.bool(forKey: "LectioTestAudio"),
-            addsSampleLibrary: fresh && defaults.bool(forKey: "LectioSampleLibrary")
+            addsSampleLibrary: fresh && defaults.bool(forKey: "LectioSampleLibrary"),
+            showsWelcome: fresh ? defaults.bool(forKey: "LectioShowWelcome") : !WelcomeView.hasBeenSeen
         )
         #else
-        return LaunchOptions(dataDirectory: libraryDirectory(), usesTestAudio: false, addsSampleLibrary: false)
+        return LaunchOptions(
+            dataDirectory: libraryDirectory(),
+            usesTestAudio: false,
+            addsSampleLibrary: false,
+            showsWelcome: !WelcomeView.hasBeenSeen
+        )
         #endif
     }
 
@@ -57,9 +65,16 @@ final class AppModel: ObservableObject {
     let models: ModelStore
     /// Bumped after every change, so screens that show library data reload.
     @Published private(set) var revision = 0
+    /// The welcome tour is on screen (first launch, or Settings > Show the
+    /// welcome tour).
+    @Published var touring: Bool
+    /// Notes typed but not added yet, by lecture. Kept here so leaving a
+    /// lecture doesn't lose them (ADR-042); Home marks those lectures.
+    @Published private(set) var drafts: [String: String] = [:]
 
     init(library: LectioLibrary, options: LaunchOptions) {
         self.library = library
+        touring = options.showsWelcome
         let testAudio = options.usesTestAudio
         recorder = RecorderModel(
             library: library,
@@ -73,6 +88,20 @@ final class AppModel: ObservableObject {
 
     func changed() {
         revision &+= 1
+    }
+
+    func keepDraft(_ text: String, for sessionId: String) {
+        let blank = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if blank {
+            if drafts[sessionId] != nil { drafts[sessionId] = nil }
+        } else if drafts[sessionId] != text {
+            drafts[sessionId] = text
+        }
+    }
+
+    func finishTour() {
+        WelcomeView.hasBeenSeen = true
+        touring = false
     }
 }
 

@@ -24,8 +24,8 @@ import org.junit.runner.RunWith
 
 /**
  * The Google Play screenshots (ADR-039): the sample lecture on Home, its
- * notes while playing from a note, the slides with ink, the transcript and a
- * quiz. Run by tools/store/screenshots.sh, which sets the screen size for
+ * notes while playing from a note, the slides with ink, the transcript, a
+ * quiz and the export menu. Each one gets a caption above it (ADR-042). Run by tools/store/screenshots.sh, which sets the screen size for
  * each form factor and Android's demo-mode status bar first:
  *
  *     -e storeScreenshots true -e formFactor phone|tablet7|tablet10
@@ -43,7 +43,8 @@ class StoreScreenshotTest {
         compose.waitForIdle()
         Thread.sleep(SETTLE_MS)
         val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        TestStorage().openOutputFile("store/$form-$name.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val framed = StoreFrame.withCaption(bitmap, StoreFrame.caption(name))
+        TestStorage().openOutputFile("store/$form-$name.png").use { framed.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
@@ -85,6 +86,12 @@ class StoreScreenshotTest {
             compose.onNodeWithText("Quiz from my Definition notes").performClick()
             compose.waitUntilAtLeastOneExists(hasText("Question 1 of 3"), WAIT_MS)
             shot("05-quiz")
+
+            // Sharing with classmates: the export menu, over the lecture.
+            compose.onNodeWithTag("tab.notes").performClick()
+            compose.onNodeWithTag("session.export").performClick()
+            compose.waitUntilAtLeastOneExists(hasTestTag("export.pdf"), WAIT_MS)
+            shot("06-share")
         }
     }
 

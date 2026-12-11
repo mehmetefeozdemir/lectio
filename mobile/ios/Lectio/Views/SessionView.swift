@@ -71,8 +71,12 @@ struct SessionView: View {
         } message: {
             Text(model.problem ?? recorder.problem ?? player.problem ?? "")
         }
-        .onAppear(perform: refresh)
+        .onAppear {
+            refresh()
+            restoreDraft()
+        }
         .onChange(of: app.revision) { _ in refresh() }
+        .onChange(of: model.draft) { text in app.keepDraft(text, for: model.sessionId) }
     }
 
     @ViewBuilder
@@ -100,6 +104,13 @@ struct SessionView: View {
     private func play(from ms: UInt64) {
         guard let path = model.recordingPath else { return }
         player.play(session: model.sessionId, path: path, from: ms)
+    }
+
+    /// A note typed earlier and not added comes back (ADR-042).
+    private func restoreDraft() {
+        guard model.draft.isEmpty, let kept = app.drafts[model.sessionId] else { return }
+        model.draft = kept
+        model.draftEdited(at: offsetNow())
     }
 
     private func refresh() {

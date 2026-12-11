@@ -1,4 +1,4 @@
-Lectio is a note-taking app for lectures. Record a class and write notes as it goes: each note keeps the moment of the recording it belongs to, so later you can tap a note and hear exactly what was being said.
+Lectio is a lecture recorder and note-taking app for students. Record a class and write notes as it goes: each note keeps the moment of the recording it belongs to, so later you can tap a note and hear exactly what the professor was saying. It's built for college and university lectures, seminars and study sessions before an exam.
 
 WHILE YOU LISTEN
 • Record with the screen locked. A phone call pauses the recording, and it carries on in the same file afterwards.
@@ -20,5 +20,9 @@ PRIVATE BY DESIGN
 
 ACCESSIBLE
 • Works with VoiceOver, follows your text size and Dark Mode, and fits iPhone and iPad, with the lecture list and the open lecture side by side on iPad.
+
+NEW HERE?
+• A short tour shows the basics the first time you open Lectio, and Settings has help, a way to send feedback and a way to share the app with classmates.
+• If you leave a lecture with a note you haven't added yet, Lectio keeps it for you.
 
 There are also versions of Lectio for Android, macOS, Windows, Linux and the web.

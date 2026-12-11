@@ -957,3 +957,27 @@
   products.
 - **Consequences:** changes to the listing are reviewed like code. The first Play upload and the app records in both
   consoles still have to be made in the browser (the APIs can't create an app).
+
+## ADR-042: Changes from the first testers' report (1.1.0)
+- **Date:** 2026-12-11
+- **Status:** accepted
+- **Context:** the closed-test report for Android (Dec 4) found no crashes or bugs and suggested: a first-launch
+  walkthrough, a keyword-rich store description, store screenshots that say what each screen shows, Share and Rate in
+  Settings, a question before the Back button closes the app, a warning before losing an unsaved recording or note,
+  and help and in-app feedback.
+- **Options considered:** a tour on every launch or a coach-mark overlay; a full help site; captions added by hand in
+  an image editor; **a short skippable tour, a Settings screen with help built in, and captions drawn by the
+  screenshot tests**.
+- **Decision:** both apps show a four-page tour on first launch (Skip on every page; Settings shows it again).
+  Settings has Share Lectio, Rate Lectio (Play page on Android, the system review prompt on iOS), Help and questions
+  (eight short answers in the app), Send feedback (an email to the support address, with the version and device) and
+  Show the welcome tour. On Android, Back on the lecture list asks before closing (a setting, on by default), and
+  always asks when Lectio is recording (Stop and close, Stay, Keep recording) or a note was typed but not added
+  (`UnsavedDrafts`). iOS has no Back-to-close, so a typed note is kept in `AppModel.drafts` when the lecture is left,
+  and Home marks that lecture and the one being recorded. The store screenshot tests draw a caption above each screen
+  on the indigo of the icon, at the screen's own pixel size; Android adds a sixth shot of the export menu. Store text
+  leads with "lecture recorder" and "class notes". UI tests (`WelcomeSettingsAndClosingTest`,
+  `WelcomeSettingsUITests`) walk through all of it and keep screenshots named `update-*`. A fresh test start skips the
+  tour unless asked for, so the existing tests don't change.
+- **Consequences:** version 1.1.0 (build 2). New Settings rows are easy to add later. The Share link points to the
+  Play page on Android and to the project page on iOS until the App Store page exists.

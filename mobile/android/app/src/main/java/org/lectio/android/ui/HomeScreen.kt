@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -69,7 +70,7 @@ import uniffi.lectio_ffi.SessionSort
 /** Courses, collections and lectures; search; new course, collection and lecture. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(home: HomeViewModel, selected: String?, onOpen: (String) -> Unit) {
+fun HomeScreen(home: HomeViewModel, selected: String?, onOpenSettings: () -> Unit = {}, onOpen: (String) -> Unit) {
     val state by home.state.collectAsStateWithLifecycle()
     var askingCourse by remember { mutableStateOf(false) }
     var askingCollection by remember { mutableStateOf(false) }
@@ -79,7 +80,12 @@ fun HomeScreen(home: HomeViewModel, selected: String?, onOpen: (String) -> Unit)
         topBar = {
             TopAppBar(
                 title = { Text(state.filterTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
-                actions = { FilterMenu(home, state, onNewCourse = { askingCourse = true }, onNewCollection = { askingCollection = true }) },
+                actions = {
+                    FilterMenu(home, state, onNewCourse = { askingCourse = true }, onNewCollection = { askingCollection = true })
+                    IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("home.settings")) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
+                },
             )
         },
         floatingActionButton = {

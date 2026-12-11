@@ -31,12 +31,18 @@ struct RootView: View {
             }
         }
         .onChange(of: app.revision) { _ in home.reload() }
+        .fullScreenCover(isPresented: $app.touring) {
+            WelcomeView { app.finishTour() }
+        }
     }
 }
 
 struct HomeView: View {
     @ObservedObject var home: HomeModel
     @Binding var selection: String?
+    @EnvironmentObject private var app: AppModel
+    @EnvironmentObject private var recorder: RecorderModel
+    @State private var showingSettings = false
     @State private var askingCourse = false
     @State private var courseName = ""
     @State private var askingCollection = false
@@ -50,7 +56,11 @@ struct HomeView: View {
                 searchResults
             } else {
                 ForEach(home.sessions, id: \.id) { session in
-                    SessionRow(session: session)
+                    SessionRow(
+                        session: session,
+                        isRecording: recorder.isRecording(session.id),
+                        hasDraft: app.drafts[session.id] != nil
+                    )
                         .tag(session.id)
                         .contextMenu { sessionMenu(session) }
                         .swipeActions {
@@ -73,6 +83,15 @@ struct HomeView: View {
                 .disabled(home.courses.isEmpty)
                 .accessibilityIdentifier("home.newLecture")
             }
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button { showingSettings = true } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                .accessibilityIdentifier("home.settings")
+            }
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView()
         }
         .alert("New course", isPresented: $askingCourse) {
             TextField("Course name", text: $courseName)
@@ -213,6 +232,9 @@ struct HomeView: View {
 
 struct SessionRow: View {
     let session: SessionInfo
+    var isRecording = false
+    /// A note was typed in this lecture but not added yet (ADR-042).
+    var hasDraft = false
 
     private var created: Date {
         Date(timeIntervalSince1970: TimeInterval(session.createdUnixMs) / 1000)
@@ -243,6 +265,17 @@ struct SessionRow: View {
             }
             .font(.subheadline.monospacedDigit())
             .foregroundStyle(.secondary)
+            if isRecording {
+                detail("Recording", symbol: "record.circle", spoken: "recording now")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.red)
+            }
+            if hasDraft {
+                detail("Note not added yet", symbol: "square.and.pencil", spoken: "a note not added yet")
+                    .font(.subheadline)
+                    .foregroundStyle(.orange)
+                    .accessibilityIdentifier("row.draft")
+            }
         }
         .accessibilityElement(children: .combine)
     }

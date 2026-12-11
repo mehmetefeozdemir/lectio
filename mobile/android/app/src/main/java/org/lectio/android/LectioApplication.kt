@@ -20,6 +20,8 @@ import org.lectio.android.audio.ToneSource
 import org.lectio.android.audio.TrackOutput
 import org.lectio.android.models.ModelProvider
 import org.lectio.android.models.ModelStore
+import org.lectio.android.support.LectioPreferences
+import org.lectio.android.support.UnsavedDrafts
 import org.lectio.android.support.errorText
 import uniffi.lectio_ffi.LectioLibrary
 
@@ -35,7 +37,12 @@ class AppGraph(
     val cameraDirectory: File,
     /** False with the test tone: nothing to ask permission for. */
     val needsMicrophonePermission: Boolean,
+    /** The welcome tour and the question before closing. */
+    val preferences: LectioPreferences,
 ) {
+    /** Notes being written and not added yet; the Back button asks before closing over them. */
+    val drafts = UnsavedDrafts()
+
     private val _revision = MutableStateFlow(0)
 
     /** Bumped after every change, so screens that show library data reload. */
@@ -65,6 +72,8 @@ class LectioApplication : Application() {
         val folder = File(filesDir, "LectioTest")
         folder.deleteRecursively()
         start(folder, testAudio = true)
+        // The UI tests start on the lecture list; a test of the tour turns it back on.
+        graph?.preferences?.hasSeenWelcome = true
     }
 
     private fun start(dataDirectory: File, testAudio: Boolean) {
@@ -97,6 +106,7 @@ class LectioApplication : Application() {
             exportDirectory = File(cacheDir, "exports"),
             cameraDirectory = File(cacheDir, "camera"),
             needsMicrophonePermission = !testAudio,
+            preferences = LectioPreferences(context),
         )
         recorder.onFinished = { graph.changed() }
         return graph
