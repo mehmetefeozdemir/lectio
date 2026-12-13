@@ -47,7 +47,12 @@ class WelcomeSettingsAndClosingTest {
         val cells = graph.library.addSession(graph.library.addCourse("Biology"), "Cells")
 
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            fun back() = scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            // Wait for the screen to settle after each Back, as a person would.
+            fun back() {
+                compose.waitForIdle()
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.waitForIdle()
+            }
             fun settle(name: String) {
                 compose.waitForIdle()
                 Thread.sleep(SETTLE_MS)
@@ -85,13 +90,17 @@ class WelcomeSettingsAndClosingTest {
             compose.waitUntilDoesNotExist(hasTestTag("exit.dialog"), WAIT_MS)
 
             // While recording, it says so and offers to stop first.
-            scenario.onActivity { graph.recorder.start(cells) }
+            var started = false
+            scenario.onActivity { started = graph.recorder.start(cells) }
+            assertTrue("the test recording didn't start", started)
+            compose.waitForIdle()
             back()
             compose.waitUntilExactlyOneExists(hasTestTag("exit.keepRecording"), WAIT_MS)
             settle("update-05-still-recording")
             compose.onNodeWithTag("exit.stay").performClick()
             compose.waitUntilDoesNotExist(hasTestTag("exit.dialog"), WAIT_MS)
             scenario.onActivity { graph.recorder.stop() }
+            compose.waitForIdle()
 
             // A note that hasn't been added: asked even with the setting off.
             compose.onNodeWithTag("home.settings").performClick()

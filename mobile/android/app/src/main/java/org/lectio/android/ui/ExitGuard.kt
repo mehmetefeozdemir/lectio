@@ -45,9 +45,13 @@ fun ExitGuard(graph: AppGraph, enabled: Boolean, askBeforeClosing: Boolean) {
         sessionId?.let { id -> runCatching { graph.library.session(id).info.title }.getOrNull() }
 
     BackHandler(enabled = enabled && (askBeforeClosing || recording || drafts.isNotEmpty())) {
-        val draftTitle = drafts.firstNotNullOfOrNull { titleOf(it) }
+        // Read the live state: a recording or a note may have started since
+        // the last recomposition (P-077).
+        val recorderNow = graph.recorder.state.value
+        val recordingNow = recorderNow.phase != RecorderController.Phase.IDLE
+        val draftTitle = graph.drafts.sessions.value.firstNotNullOfOrNull { titleOf(it) }
         question = when {
-            recording -> CloseQuestion.Recording(titleOf(recorder.sessionId) ?: "This lecture")
+            recordingNow -> CloseQuestion.Recording(titleOf(recorderNow.sessionId) ?: "This lecture")
             draftTitle != null -> CloseQuestion.Draft(draftTitle)
             askBeforeClosing -> CloseQuestion.Plain
             else -> null

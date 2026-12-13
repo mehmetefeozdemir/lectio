@@ -794,3 +794,13 @@ Every bug, dead end and wrong turn while building Lectio, with the root cause, w
 - **Fix:** the list pane is at most 40 % of the width (`LectioRoot.kt`): 240 dp + 360 dp on a 7-inch tablet (the
   lecture gets a phone's width), 320 + 480 dp on a 10-inch one, 360 dp from 900 dp up.
 - **Lesson:** test the narrowest width of every layout, not only a phone and a large tablet.
+
+## P-075: Back right after a recording started asked the plain question
+- **Phase:** 1.1.0 (found by the Android emulator test on CI)
+- **Symptom:** the test started a recording and pressed Back at once; Lectio asked "Close Lectio?" instead of saying it
+  was still recording.
+- **Root cause:** the Back handler decided from the recorder state of the last recomposition, which hadn't happened
+  yet.
+- **Fix:** `ExitGuard.kt` reads the recorder's and the unsaved notes' current values when Back is pressed; the test
+  waits for the screen to settle after each Back, as a person would.
+- **Lesson:** a callback that decides something reads the live state, not a value captured when it was composed.
